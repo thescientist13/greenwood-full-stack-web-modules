@@ -8,7 +8,7 @@ import fs from 'node:fs/promises';
 import { parse, tokenizer } from 'acorn';
 import { simple } from 'acorn-walk';
 
-class HtmlImportsResource {
+class HtmlModulesResource {
   extensions: string[];
   contentType: string;
 
@@ -93,4 +93,4 @@ class HtmlImportsResource {
   }
 }
 
-export { HtmlImportsResource };
+export { HtmlModulesResource };

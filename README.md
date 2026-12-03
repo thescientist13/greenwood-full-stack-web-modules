@@ -65,7 +65,7 @@ A [cross-section](https://github.com/ProjectEvergreen/greenwood/discussions/1275
 
 ## DOM Parts Polyfill
 
-The (Greenwood) HTML import plugin exports an `<template>` element
+The (Greenwood) HTML modules plugin exports a `<template>` element
 ```ts
 const template = document.createElement('template');
 
