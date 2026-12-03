@@ -1,4 +1,5 @@
 /** A small DOM Parts-inspired prototype, not a complete standards polyfill. */
+
 /**
  * A named, string-only part with staged values and explicit commits.
  * https://github.com/WICG/webcomponents/blob/gh-pages/proposals/DOM-Parts-Imperative.md#proposal
