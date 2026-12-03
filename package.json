@@ -20,7 +20,7 @@
     "check": "tsc"
   },
   "devDependencies": {
-    "@greenwood/cli": "^0.35.0-alpha.4",
+    "@greenwood/cli": "^0.35.0-alpha.5",
     "@types/node": "^24.19.2",
     "typescript": "^6.0.3"
   }
