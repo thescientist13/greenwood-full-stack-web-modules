@@ -65,7 +65,17 @@ A [cross-section](https://github.com/ProjectEvergreen/greenwood/discussions/1275
 
 ## DOM Parts Polyfill
 
-The HTML import plugin exports an ordinary shared `<template>` while the standalone polyfill adds `cloneWithParts()` to `HTMLTemplateElement.prototype`.  Inspired by the [DOM Parts proposal](https://github.com/WICG/webcomponents/blob/gh-pages/proposals/DOM-Parts-Imperative.md).
+The (Greenwood) HTML import plugin exports an `<template>` element
+```ts
+const template = document.createElement('template');
+
+// contents comes from reading the import .html file
+template.innerHTML = ${JSON.stringify(contents)};
+
+export default template;
+```
+
+The polyfill adds `cloneWithParts()` to the `HTMLTemplateElement.prototype`, based on the [DOM Parts proposal](https://github.com/WICG/webcomponents/blob/gh-pages/proposals/DOM-Parts-Imperative.md).
 
 ```html
 <!-- load the polyfill synchronously -->
