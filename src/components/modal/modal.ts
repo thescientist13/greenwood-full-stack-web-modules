@@ -1,5 +1,5 @@
 import sheet from './modal.css' with { type: 'css' };
-import template from './modal.html?type=html';
+import template from './modal.html' with { type: 'html' };
 import { UpdateModalEvent } from '../modal/modal.types.ts';
 
 export default class Modal extends HTMLElement {

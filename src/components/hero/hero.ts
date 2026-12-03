@@ -1,6 +1,6 @@
 import sheet from './hero.css' with { type: 'css' };
 import json from "./hero.json" with { type: 'json' };
-import template from './hero.html?type=html';
+import template from './hero.html' with { type: 'html' };
 import { UpdateModalEvent } from '../modal/modal.types.ts';
 
 export default class HeroBanner extends HTMLElement {

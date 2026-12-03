@@ -1,5 +1,5 @@
 import sheet from './card.css' with { type: 'css' };
-import template from './card.html?type=html';
+import template from './card.html' with { type: 'html' };
 import { UpdateModalEvent } from '../modal/modal.types.ts';
 
 export default class Card extends HTMLElement {
