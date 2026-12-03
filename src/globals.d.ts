@@ -4,7 +4,7 @@ declare module "*.css" {
   export default sheet;
 }
 
-declare module "*?type=html" {
+declare module "*.html" {
   const template: HTMLTemplateElement;
 
   export default template;
