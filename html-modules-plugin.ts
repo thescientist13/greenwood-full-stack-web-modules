@@ -5,6 +5,7 @@
  * the query parameter is an internal signal to the template loader.
  */
 import fs from 'node:fs/promises';
+import type { Compilation, ResourcePlugin } from '@greenwood/cli';
 import { parse, tokenizer } from 'acorn';
 import { simple } from 'acorn-walk';
 
@@ -12,15 +13,33 @@ class HtmlModulesResource {
   extensions: string[];
   contentType: string;
 
-  constructor() {
+  constructor(compilation: Compilation) {
     this.extensions = ['html'];
     this.contentType = 'text/javascript';
+
+    const { config } = compilation;
+    const renderer = config.plugins?.flat().find(plugin => plugin.type === 'renderer');
+
+    if (renderer?.name === 'plugin-renderer-default') {
+      // Opt in automatically, while preserving an explicit user opt-out.
+      config.wcc = {
+        ...config.wcc,
+        experimental: {
+          ...config.wcc?.experimental,
+          htmlModules: config.wcc?.experimental?.htmlModules ?? true
+        }
+      };
+    }
   }
 
-  async shouldServe(url: URL) {
+  async shouldServe(url: URL, request: Request) {
     const { searchParams } = url;
 
-    return url.protocol === 'file:' && url.pathname.endsWith('.html') && searchParams.get('type') === 'html';
+    // For SSR, we get the actual import attributes, not the query param rewrite for the browser, so need to handle both
+    const isModule = searchParams.get('type') === 'html' ||
+      (!searchParams.has('type') && request.headers.get('Accept') === 'text/javascript');
+
+    return url.protocol === 'file:' && url.pathname.endsWith('.html') && isModule;
   }
 
   async shouldIntercept(url: URL, request: Request, response: Response) {
@@ -93,4 +112,10 @@ class HtmlModulesResource {
   }
 }
 
-export { HtmlModulesResource };
+const greenwoodHtmlModulesResource = (): ResourcePlugin[] => [{
+  type: 'resource',
+  name: 'html-modules-plugin:resource',
+  provider: (compilation: Compilation) => new HtmlModulesResource(compilation)
+}]
+
+export { greenwoodHtmlModulesResource };
