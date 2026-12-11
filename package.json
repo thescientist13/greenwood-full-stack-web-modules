@@ -17,13 +17,15 @@
     "build": "NODE_OPTIONS='--import @greenwood/cli/register' greenwood build",
     "serve": "greenwood serve",
     "start": "npm run build && npm run serve",
-    "check": "tsc"
+    "check": "tsc",
+    "postinstall": "patch-package"
   },
   "devDependencies": {
     "@greenwood/cli": "^0.35.0-alpha.5",
     "@types/node": "^24.19.2",
     "acorn": "^8.19.0",
     "acorn-walk": "^8.3.5",
+    "patch-package": "^8.0.1",
     "typescript": "^6.0.3"
   }
 }

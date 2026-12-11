@@ -22,7 +22,7 @@ export default class HeroBanner extends HTMLElement {
     }
 
     shadowRoot.adoptedStyleSheets = [sheet];
-    shadowRoot.querySelectorAll('button')
+    (shadowRoot.querySelectorAll('button') ?? [])
       .forEach(button => {
         button.addEventListener('click', () => this.clickButton(button))
       });

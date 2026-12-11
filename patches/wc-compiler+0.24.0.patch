@@ -1,0 +1,144 @@
+diff --git a/node_modules/wc-compiler/dist/experimental/html-modules.js b/node_modules/wc-compiler/dist/experimental/html-modules.js
+new file mode 100644
+index 0000000..8921bac
+--- /dev/null
++++ b/node_modules/wc-compiler/dist/experimental/html-modules.js
+@@ -0,0 +1,77 @@
++import "../dom-shim.js";
++
++// Prototype API: named, string-only {{name}} parts, matching the browser polyfill.
++function bind(pattern, write) {
++  const matches = [...pattern.matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g)];
++  if (matches.length === 0) return;
++
++  const committed = matches.map(match => match[0]);
++  const render = () => {
++    let index = 0;
++    write(pattern.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, () => committed[index++]));
++  };
++  const parts = matches.map((match, index) => ({
++    name: match[1],
++    value: match[0],
++    commit() {
++      committed[index] = String(this.value);
++      render();
++    }
++  }));
++
++  return {
++    parts,
++    commit() {
++      parts.forEach((part, index) => { committed[index] = String(part.value); });
++      render();
++    }
++  };
++}
++
++function collectBindings(root) {
++  const bindings = [];
++  const visit = node => {
++    if (node.nodeName === "#text") {
++      const binding = bind(node.value ?? "", value => { node.value = value; });
++      if (binding) bindings.push(binding);
++      return;
++    }
++
++    // Nested templates are separate blueprints; script/style contents aren't parts.
++    if (["template", "script", "style"].includes(node.tagName)) return;
++
++    for (const attr of node.attrs ?? []) {
++      const binding = bind(attr.value, value => { attr.value = value; });
++      if (binding) bindings.push(binding);
++    }
++    for (const child of node.childNodes ?? []) visit(child);
++  };
++  visit(root);
++  return bindings;
++}
++
++function cloneWithParts() {
++  // WCC's content.cloneNode clones the owning template, which appendChild uses
++  // to serialize declarative shadow DOM. Bind its content, preserving that shape.
++  const node = this.content.cloneNode(true);
++  const bindings = collectBindings(node.content);
++
++  return {
++    node,
++    partGroup: {
++      parts: Object.freeze(bindings.flatMap(binding => binding.parts)),
++      commit() {
++        bindings.forEach(binding => binding.commit());
++      }
++    }
++  };
++}
++
++const templatePrototype = Object.getPrototypeOf(document.createElement("template"));
++if (!("cloneWithParts" in templatePrototype)) {
++  Object.defineProperty(templatePrototype, "cloneWithParts", {
++    configurable: true,
++    writable: true,
++    value: cloneWithParts
++  });
++}
+diff --git a/node_modules/wc-compiler/dist/wcc.d.ts b/node_modules/wc-compiler/dist/wcc.d.ts
+index 1f54f5e..8ec43e2 100644
+--- a/node_modules/wc-compiler/dist/wcc.d.ts
++++ b/node_modules/wc-compiler/dist/wcc.d.ts
+@@ -13,8 +13,15 @@ interface RenderResult {
+ interface HtmlRenderResult extends RenderResult {
+   html: string;
+ }
++export interface RenderOptions {
++  experimental?: {
++    /** Enable the prototype DOM Parts API on HTML templates. Persists per environment. */
++    htmlModules?: boolean;
++  };
++}
++declare function prepareRender(options?: RenderOptions): Promise<void>;
+ type renderToString = typeof renderToString;
+ type renderFromHTML = typeof renderFromHTML;
+-declare function renderToString(elementURL: URL, wrappingEntryTag?: boolean, props?: any): Promise<RenderResult>;
+-declare function renderFromHTML(html: string, elements?: URL[]): Promise<HtmlRenderResult>;
+-export { renderFromHTML, renderToString };
+\ No newline at end of file
++declare function renderToString(elementURL: URL, wrappingEntryTag?: boolean, props?: any, options?: RenderOptions): Promise<RenderResult>;
++declare function renderFromHTML(html: string, elements?: URL[], options?: RenderOptions): Promise<HtmlRenderResult>;
++export { prepareRender, renderFromHTML, renderToString };
+diff --git a/node_modules/wc-compiler/dist/wcc.js b/node_modules/wc-compiler/dist/wcc.js
+index 7ae949f..1ef75f4 100644
+--- a/node_modules/wc-compiler/dist/wcc.js
++++ b/node_modules/wc-compiler/dist/wcc.js
+@@ -143,7 +143,14 @@ async function initializeCustomElement(elementURL, tagName, node = {}, definitio
+ 		return elementInstance;
+ 	}
+ }
+-async function renderToString(elementURL, wrappingEntryTag = true, props = {}) {
++// Prototype installation persists for the lifetime of this rendering environment.
++async function prepareRender(options = {}) {
++	if (options.experimental?.htmlModules) {
++		await import("./experimental/html-modules.js");
++	}
++}
++async function renderToString(elementURL, wrappingEntryTag = true, props = {}, options = {}) {
++	await prepareRender(options);
+ 	const definitions = {};
+ 	const elementTagName = wrappingEntryTag ? await getTagName(elementURL) : undefined;
+ 	const isEntry = !!elementTagName;
+@@ -169,7 +176,8 @@ async function renderToString(elementURL, wrappingEntryTag = true, props = {}) {
+ 		metadata: definitions
+ 	};
+ }
+-async function renderFromHTML(html, elements = []) {
++async function renderFromHTML(html, elements = [], options = {}) {
++	await prepareRender(options);
+ 	const definitions = {};
+ 	for (const url of elements) {
+ 		registerDependencies(url, definitions, 1);
+@@ -182,5 +190,5 @@ async function renderFromHTML(html, elements = []) {
+ 	};
+ }
+ 
+-export { renderFromHTML, renderToString };
++export { prepareRender, renderFromHTML, renderToString };
+ //# sourceMappingURL=wcc.js.map
